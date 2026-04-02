@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:air-draw-one.vercel.app)",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:ai.google.dev)",
+      "Bash(find '/d/air draw/public-apis-master' -type f -exec file {} \\\\;)",
+      "Bash(curl -s https://air-draw-one.vercel.app/)",
+      "Bash(git -C '/d/air draw/public-apis-master' log --oneline)",
+      "Bash(curl -s https://air-draw-one.vercel.app/assets/index-O4mClk_e.js)",
+      "Bash(git -C '/d/air draw/public-apis-master' show --name-status HEAD)",
+      "Bash(curl -s https://air-draw-one.vercel.app/assets/index-BeJ6FiNe.css)",
+      "Bash(git:*)",
+      "Bash(npm create:*)",
+      "Bash(npm install:*)",
+      "Bash(npx vite:*)",
+      "WebFetch(domain:aerocanvas.netlify.app)",
+      "WebFetch(domain:drawyourpixel-aircanvas.vercel.app)",
+      "Bash(gh search:*)",
+      "WebFetch(domain:ar5iv.labs.arxiv.org)",
+      "WebFetch(domain:support.apple.com)",
+      "WebFetch(domain:towardsdatascience.com)",
+      "WebFetch(domain:fxis.ai)",
+      "WebFetch(domain:www.hanselman.com)",
+      "WebFetch(domain:www.sciencedirect.com)",
+      "Bash(grep -E \"\\\\.js$\")",
+      "Bash(ls \"D:/air draw/src/\"*.js)"
+    ]
+  }
+}

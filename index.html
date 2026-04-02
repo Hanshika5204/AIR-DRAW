@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Air Draw — Gesture-Based Doodler</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loading-screen">
+    <div class="loader-content">
+      <div class="loader-spinner"></div>
+      <h1 class="loader-title">Air Draw</h1>
+      <p class="loader-text">Initializing hand tracking...</p>
+    </div>
+  </div>
+
+  <!-- Onboarding Modal -->
+  <div id="onboarding-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <h2>Welcome to Air Draw</h2>
+      <p class="modal-subtitle">Draw in the air using hand gestures</p>
+      <div class="gesture-grid">
+        <div class="gesture-card">
+          <div class="gesture-icon">&#9757;</div>
+          <h3>Draw</h3>
+          <p>Point your index finger</p>
+        </div>
+        <div class="gesture-card">
+          <div class="gesture-icon">&#9995;</div>
+          <h3>Erase</h3>
+          <p>Open your palm</p>
+        </div>
+        <div class="gesture-card">
+          <div class="gesture-icon">&#129295;</div>
+          <h3>Move</h3>
+          <p>Pinch to grab & move</p>
+        </div>
+        <div class="gesture-card">
+          <div class="gesture-icon">&#9994;</div>
+          <h3>Rest</h3>
+          <p>Close your fist</p>
+        </div>
+        <div class="gesture-card">
+          <div class="gesture-icon">&#9996;</div>
+          <h3>Color Picker</h3>
+          <p>Peace sign to pick color</p>
+        </div>
+        <div class="gesture-card">
+          <div class="gesture-icon">&#128077;</div>
+          <h3>Undo</h3>
+          <p>Thumbs up to undo</p>
+        </div>
+        <div class="gesture-card">
+          <div class="gesture-icon">&#129292;</div>
+          <h3>Resize Brush</h3>
+          <p>Thumb + index + middle out (3-finger salute)</p>
+        </div>
+      </div>
+      <div class="shortcut-hint">
+        <strong>Keyboard:</strong> Z=undo Y=redo C=clear S=save M=mirror F=fullscreen V=voice 1-8=colors
+      </div>
+      <button id="start-btn" class="btn-primary">Start Drawing</button>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Recording indicator -->
+  <div id="record-indicator" class="record-indicator hidden">
+    <span class="record-dot"></span>
+    <span id="record-time">REC 0:00</span>
+  </div>
+
+  <!-- Main App -->
+  <div id="app">
+    <!-- Camera Status -->
+    <div id="camera-status" class="status-badge">
+      <span class="status-dot"></span>
+      <span id="camera-status-text">Camera ON</span>
+    </div>
+
+    <!-- Shape Recognition Badge -->
+    <div id="shape-badge" class="shape-badge hidden">
+      <span id="shape-badge-text"></span>
+    </div>
+
+    <!-- AI Recognition Badge -->
+    <div id="ai-recog-badge" class="ai-badge hidden"></div>
+
+    <!-- Profile Badge -->
+    <div id="profile-badge-wrap" class="status-badge" style="top:16px; left:160px;">
+      <span id="profile-badge">Drawing</span>
+    </div>
+
+    <!-- Bridge Status -->
+    <div id="bridge-status" class="bridge-status disconnected">Bridge: Disconnected</div>
+
+    <!-- Gesture HUD -->
+    <div id="gesture-hud" class="hidden">
+      <span id="gesture-icon">&#9994;</span>
+      <span id="gesture-label">Idle</span>
+    </div>
+
+    <!-- Canvas Layers -->
+    <video id="webcam" autoplay playsinline></video>
+    <canvas id="camera-canvas"></canvas>
+    <canvas id="draw-canvas"></canvas>
+    <canvas id="ui-canvas"></canvas>
+
+    <!-- Toolbar -->
+    <div id="toolbar">
+      <!-- Brush Type -->
+      <div class="toolbar-section">
+        <label class="toolbar-label">Brush</label>
+        <div id="brush-selector" class="brush-grid">
+          <button class="brush-btn active" data-brush="normal" title="Normal">&#9998;</button>
+          <button class="brush-btn" data-brush="rainbow" title="Rainbow">&#127752;</button>
+          <button class="brush-btn" data-brush="spray" title="Spray">&#128168;</button>
+          <button class="brush-btn" data-brush="calligraphy" title="Calligraphy">&#9999;</button>
+          <button class="brush-btn" data-brush="neonTube" title="Neon Tube">&#128161;</button>
+        </div>
+      </div>
+
+      <!-- Color Palette -->
+      <div class="toolbar-section">
+        <label class="toolbar-label">Color</label>
+        <div id="color-palette" class="color-grid">
+          <button class="color-btn active" data-color="#00FFFF" style="background:#00FFFF" title="Cyan"></button>
+          <button class="color-btn" data-color="#FF00FF" style="background:#FF00FF" title="Magenta"></button>
+          <button class="color-btn" data-color="#00FF66" style="background:#00FF66" title="Lime"></button>
+          <button class="color-btn" data-color="#3388FF" style="background:#3388FF" title="Electric Blue"></button>
+          <button class="color-btn" data-color="#FF3388" style="background:#FF3388" title="Hot Pink"></button>
+          <button class="color-btn" data-color="#FFCC00" style="background:#FFCC00" title="Gold"></button>
+          <button class="color-btn" data-color="#AA55FF" style="background:#AA55FF" title="Purple"></button>
+          <button class="color-btn" data-color="#FFFFFF" style="background:#FFFFFF" title="White"></button>
+        </div>
+        <div class="custom-color-row">
+          <input type="color" id="custom-color" value="#00FFFF" title="Custom color" />
+          <span class="toolbar-sublabel">Custom</span>
+        </div>
+      </div>
+
+      <!-- Thickness -->
+      <div class="toolbar-section">
+        <label class="toolbar-label">Thickness <span id="thickness-val">6</span>px</label>
+        <input type="range" id="thickness-slider" min="2" max="24" value="6" />
+      </div>
+
+      <!-- Glow -->
+      <div class="toolbar-section">
+        <label class="toolbar-label">Glow <span id="glow-val">60</span>%</label>
+        <input type="range" id="glow-slider" min="0" max="100" value="60" />
+      </div>
+
+      <div class="toolbar-divider"></div>
+
+      <!-- Symmetry -->
+      <div class="toolbar-section">
+        <label class="toolbar-label">Symmetry</label>
+        <select id="symmetry-select" class="toolbar-select">
+          <option value="off">Off</option>
+          <option value="2-axis">2-Axis Mirror</option>
+          <option value="4-axis">4-Axis Mirror</option>
+          <option value="radial">Radial</option>
+        </select>
+      </div>
+
+      <!-- Background -->
+      <div class="toolbar-section">
+        <label class="toolbar-label">Background</label>
+        <select id="background-select" class="toolbar-select">
+          <option value="plain">Plain</option>
+          <option value="grid">Grid</option>
+          <option value="dots">Dots</option>
+          <option value="gradient">Gradient</option>
+        </select>
+      </div>
+
+      <div class="toolbar-divider"></div>
+
+      <!-- Input Mode Toggle -->
+      <div class="toolbar-section">
+        <label class="toolbar-label">Input</label>
+        <button id="input-mode-btn" class="toggle-btn active input-mode-btn" title="Switch to Mouse/Touch mode">
+          <svg id="input-mode-icon-hand" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0v4m0 0V4a2 2 0 0 0-4 0v7m0 0V5a2 2 0 0 0-4 0v7"/><path d="M6 12v-1a2 2 0 0 0-4 0v5a8 8 0 0 0 16 0v-5a2 2 0 0 0-4 0"/></svg>
+          <svg id="input-mode-icon-mouse" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="6"/><line x1="12" y1="7" x2="12" y2="11"/></svg>
+          <span id="input-mode-label" style="font-size:0.65rem; margin-left:4px;">Hand</span>
+        </button>
+      </div>
+
+      <!-- Toggle Buttons -->
+      <div class="toolbar-section">
+        <label class="toolbar-label">Toggles</label>
+        <div class="toggle-row">
+          <button id="shape-toggle-btn" class="toggle-btn active" title="Shape Recognition">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+          </button>
+          <button id="skeleton-toggle-btn" class="toggle-btn" title="Hand Skeleton">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0v4m0 0V4a2 2 0 0 0-4 0v7m0 0V5a2 2 0 0 0-4 0v7"/><path d="M6 12v-1a2 2 0 0 0-4 0v5a8 8 0 0 0 16 0v-5a2 2 0 0 0-4 0"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar-divider"></div>
+
+      <!-- Voice Control -->
+      <div class="toolbar-section">
+        <label class="toolbar-label">Voice (V)</label>
+        <button id="mic-btn" class="action-btn" title="Voice Commands (V)" style="position:relative;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          <span style="font-size:0.65rem;margin-left:4px;">Voice</span>
+          <span class="mic-indicator hidden" id="mic-indicator"></span>
+        </button>
+      </div>
+
+      <div class="toolbar-divider"></div>
+
+      <!-- Modes -->
+      <div class="toolbar-section">
+        <label class="toolbar-label">Modes</label>
+        <div class="toolbar-actions">
+          <button id="present-btn" class="action-btn" title="Presentation Mode (P)">Present</button>
+          <button id="music-btn" class="action-btn" title="Music Mode (I)">Music</button>
+          <button id="mouse-ctrl-btn" class="action-btn" title="PC Mouse Control">Mouse</button>
+          <button id="media-ctrl-btn" class="action-btn" title="Media Controller">Media</button>
+          <button id="gesture-map-btn" class="action-btn" title="Map Gesture (K)">Map</button>
+        </div>
+      </div>
+
+      <!-- Multiplayer & Annotate -->
+      <div class="toolbar-section">
+        <label class="toolbar-label">Collab</label>
+        <div class="toolbar-actions">
+          <button id="multiplayer-btn" class="action-btn" title="Multiplayer Room">Multi</button>
+          <button id="annotate-btn" class="action-btn" title="Annotate Image">Annotate</button>
+        </div>
+        <div id="multiplayer-status" class="toolbar-sublabel"></div>
+      </div>
+
+      <!-- Bridge -->
+      <div class="toolbar-section">
+        <label class="toolbar-label">PC Control</label>
+        <div class="bridge-row">
+          <input type="text" id="bridge-token-input" class="bridge-input" placeholder="Paste token..." />
+          <button id="bridge-connect-btn" class="action-btn" style="width:auto;padding:0 8px;">Go</button>
+        </div>
+      </div>
+
+      <div class="toolbar-divider"></div>
+
+      <!-- Actions (2-column grid) -->
+      <div class="toolbar-actions">
+        <button id="undo-btn" class="action-btn" title="Undo (Z)">Undo</button>
+        <button id="redo-btn" class="action-btn" title="Redo (Y)">Redo</button>
+        <button id="clear-btn" class="action-btn" title="Clear (C)">Clear</button>
+        <button id="camera-toggle-btn" class="action-btn" title="Camera">Cam</button>
+        <button id="fullscreen-btn" class="action-btn" title="Fullscreen (F)">Full</button>
+        <button id="gallery-btn" class="action-btn" title="Gallery (G)">Gallery</button>
+      </div>
+
+      <div class="toolbar-divider"></div>
+
+      <!-- Export (2-column grid) -->
+      <div class="toolbar-actions">
+        <button id="save-btn" class="action-btn" title="Save PNG (S)">PNG</button>
+        <button id="save-svg-btn" class="action-btn" title="Save SVG">SVG</button>
+        <button id="save-gif-btn" class="action-btn" title="Save GIF">GIF</button>
+        <button id="copy-btn" class="action-btn" title="Copy to Clipboard">Copy</button>
+        <button id="record-btn" class="action-btn" title="Record Video">Rec</button>
+        <button id="replay-btn" class="action-btn" title="Replay Drawing">Replay</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
